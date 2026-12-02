@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>INSEEC Research Day</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔬</text></svg>">
+<style>
+/* ===== Couleurs et typographie générales ===== */
+:root{
+  --bg:#0b1533; --bg2:#12204a; --card:#1a2b5c; --line:#2b3f78;
+  --txt:#f3f5ff; --mut:#9fb0dc; --red:#e4003a; --gold:#ffb703; --teal:#4cc9f0; --green:#2ec27e; --pink:#f15bb5;
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+input,textarea{font:inherit;color:var(--txt);background:#0d1a40;border:2px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--teal)}
+.mut{color:var(--mut)}
+.logo{font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+.logo b{color:var(--red)}
+.logo i{font-style:normal;color:var(--gold)}
+.btn{background:var(--red);color:#fff;padding:12px 18px;font-weight:700}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--txt)}
+.btn.small{padding:7px 12px;font-size:.9rem}
+.btn:disabled{opacity:.45;cursor:default}
+.hidden{display:none!important}
+/* Bandeau hors-ligne */
+#offline{position:fixed;top:0;left:0;right:0;background:var(--gold);color:#222;text-align:center;font-weight:700;padding:6px;z-index:1000;display:none}
+body.off #offline{display:block}
+/* Petit message éphémère */
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;padding:10px 16px;border-radius:30px;font-weight:700;opacity:0;transition:.3s;z-index:999;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ================= ÉCRAN PROF (projeté) ================= */
+body.prof{overflow:hidden}
+.ptop{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--bg2);border-bottom:1px solid var(--line);height:74px}
+.ptop .logo{font-size:1.5rem}
+.tabs{display:flex;gap:6px;flex:1;overflow-x:auto}
+.tab{background:transparent;color:var(--mut);padding:9px 13px;font-weight:700;white-space:nowrap;border:2px solid transparent}
+.tab:hover{color:var(--txt)}
+.tab.on{background:var(--card);color:var(--txt);border-color:var(--line)}
+.tab .k{font-size:.7rem;opacity:.6;margin-left:4px}
+.pjoin{display:flex;align-items:center;gap:10px;background:#fff;color:#111;border-radius:12px;padding:5px 12px 5px 5px;cursor:pointer}
+.pjoin .qr svg{width:56px;height:56px;display:block}
+.pjoin .c{font-size:1.5rem;font-weight:900;letter-spacing:.08em;line-height:1}
+.pjoin small{font-size:.7rem;color:#555;display:block}
+.pcount{font-weight:800;font-size:1.1rem;white-space:nowrap}
+.pmain{height:calc(100vh - 74px);padding:22px 32px;position:relative;overflow:hidden}
+.qhead{display:flex;align-items:flex-start;gap:18px;margin-bottom:14px}
+.qnum{background:var(--red);color:#fff;font-weight:900;font-size:1.6rem;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:none}
+.qtitle{font-size:clamp(1.5rem,2.6vw,2.4rem);font-weight:800;line-height:1.2;flex:1}
+.qtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.badge{background:var(--card);border:1px solid var(--line);padding:7px 12px;border-radius:30px;font-weight:700;white-space:nowrap}
+/* Accueil */
+.lobby{display:grid;grid-template-columns:minmax(300px,42%) 1fr;gap:40px;height:100%;align-items:center}
+.bigqr{background:#fff;border-radius:24px;padding:18px;aspect-ratio:1;max-height:72vh;margin:auto;width:100%}
+.bigqr svg{width:100%;height:100%;display:block}
+.lobby h1{font-size:clamp(2.2rem,4.5vw,4.4rem);line-height:1.05;margin-bottom:10px}
+.lobby .sub{font-size:1.3rem;color:var(--mut);margin-bottom:26px}
+.steps{display:grid;gap:12px;font-size:1.35rem;margin-bottom:24px}
+.steps div{background:var(--card);border-radius:14px;padding:12px 16px}
+.steps b{color:var(--gold)}
+.code-big{font-size:3rem;font-weight:900;letter-spacing:.12em;color:var(--gold)}
+.people{display:flex;flex-wrap:wrap;gap:8px;max-height:24vh;overflow:hidden}
+.person{background:var(--card);border-radius:30px;padding:6px 12px;font-weight:700;animation:pop .45s cubic-bezier(.2,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+/* Nuage de mots */
+.cloudwrap{position:relative;height:calc(100% - 90px)}
+.cloud{position:absolute;inset:0}
+.cloud span{position:absolute;font-weight:800;line-height:1;white-space:nowrap;transition:left .7s,top .7s,font-size .7s,opacity .5s;cursor:pointer;user-select:none}
+.cloud span:hover{text-decoration:line-through;opacity:.6}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:1.6rem}
+.empty .e{font-size:4rem;display:block;margin-bottom:10px;animation:float 2.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.masked{position:absolute;inset:0;display:grid;place-items:center;font-size:2rem;color:var(--mut);background:var(--bg)}
+.feed{position:absolute;right:0;top:0;bottom:0;width:300px;background:var(--bg2);border-radius:14px;padding:12px;overflow:auto;font-size:.95rem}
+.feed div{padding:6px 0;border-bottom:1px solid var(--line)}
+/* Barres oui / non */
+.bars{display:flex;justify-content:center;align-items:flex-end;gap:8vw;height:calc(100% - 110px);padding-top:20px}
+.bar{width:min(22vw,260px);display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.bar .pct{font-size:clamp(2rem,4vw,3.6rem);font-weight:900;margin-bottom:8px}
+.bar .col{width:100%;border-radius:18px 18px 6px 6px;transition:height .8s cubic-bezier(.2,.9,.3,1);min-height:6px}
+.bar .lab{font-size:2rem;font-weight:900;margin-top:12px}
+.bar .n{color:var(--mut);font-size:1.1rem}
+/* Mur des questions (prof) */
+.wallp{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;overflow:auto;height:calc(100% - 80px);align-content:start;padding-bottom:20px}
+.qcard{background:var(--card);border-radius:16px;padding:14px 16px;border:2px solid transparent;cursor:pointer;transition:.2s}
+.qcard:hover{border-color:var(--teal)}
+.qcard.done{opacity:.45}
+.qcard .who{color:var(--mut);font-size:.9rem;margin-bottom:6px}
+.qcard .txt{font-size:1.2rem;font-weight:700;line-height:1.3;word-wrap:break-word}
+.qcard .meta{display:flex;gap:14px;margin-top:10px;font-weight:700;align-items:center}
+.qcard .meta .sp{flex:1}
+.qcard .ico{background:transparent;color:var(--mut);padding:3px 6px;font-size:1.05rem}
+.qcard .ico:hover{color:var(--txt)}
+.coms{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;font-size:.95rem}
+.coms div{padding:3px 0}
+/* Question mise en avant */
+.feat{position:absolute;inset:0;background:rgba(6,12,30,.94);display:flex;flex-direction:column;justify-content:center;padding:6vh 8vw;z-index:20;animation:pop .4s}
+.feat .who{font-size:1.4rem;color:var(--mut);margin-bottom:12px}
+.feat .txt{font-size:clamp(2rem,4vw,3.6rem);font-weight:800;line-height:1.2}
+.feat .meta{font-size:1.6rem;margin-top:20px;font-weight:800;color:var(--pink)}
+.feat .coms{font-size:1.3rem;max-height:30vh;overflow:auto}
+.feat .x{position:absolute;top:20px;right:24px}
+/* Fin */
+.endp{text-align:center;display:flex;flex-direction:column;justify-content:center;height:100%;gap:22px}
+.endp h1{font-size:clamp(2.5rem,6vw,5rem)}
+.stats{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.stat{background:var(--card);border-radius:18px;padding:18px 26px;min-width:170px}
+.stat b{display:block;font-size:2.8rem;color:var(--gold)}
+.sumline{font-size:1.3rem;color:var(--mut)}
+.sumline b{color:var(--txt)}
+/* Réactions qui flottent */
+.flyer{position:fixed;bottom:-60px;font-size:44px;z-index:50;pointer-events:none;animation:fly 3.2s ease-out forwards}
+@keyframes fly{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:1}100%{transform:translateY(-82vh) scale(1.3);opacity:0}}
+/* Grand QR plein écran */
+#qrfull{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:grid;place-items:center;cursor:pointer}
+#qrfull .in{background:#fff;color:#111;border-radius:24px;padding:24px;text-align:center}
+#qrfull svg{width:min(70vh,80vw);height:min(70vh,80vw)}
+#qrfull .c{font-size:3rem;font-weight:900;letter-spacing:.1em}
+
+/* ================= TÉLÉPHONE ÉTUDIANT ================= */
+body.stu{max-width:620px;margin:0 auto}
+.shead{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg2);position:sticky;top:0;z-index:10}
+.shead .logo{font-size:1.05rem;flex:1}
+.me{background:var(--card);padding:6px 10px;border-radius:30px;font-weight:700;font-size:.9rem;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:56px;z-index:9}
+.stab{flex:1;background:transparent;color:var(--mut);padding:12px 6px;font-weight:800;border-radius:0;border-bottom:3px solid transparent}
+.stab.on{color:var(--txt);border-bottom-color:var(--red)}
+.stab .dot{background:var(--red);color:#fff;border-radius:20px;padding:1px 7px;font-size:.75rem;margin-left:4px}
+.sbody{padding:18px 16px 110px}
+.center{text-align:center}
+.join h1{font-size:2rem;margin:8vh 0 6px}
+.codein{font-size:2.2rem;text-align:center;letter-spacing:.3em;font-weight:900}
+.avgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}
+.av{background:var(--card);font-size:1.8rem;padding:8px 0;border:2px solid transparent}
+.av.on{border-color:var(--gold);background:#2a3c75;transform:scale(1.08)}
+.preview{font-size:1.3rem;font-weight:800;text-align:center;margin:12px 0}
+.sq{font-size:1.35rem;font-weight:800;line-height:1.3;margin:4px 0 14px}
+.sqn{color:var(--gold);font-weight:900;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
+.row{display:flex;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:var(--card);border-radius:30px;padding:7px 8px 7px 14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.chip button{background:#33478a;color:#fff;width:24px;height:24px;border-radius:50%;font-size:.8rem;padding:0}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.yn button{font-size:1.6rem;font-weight:900;padding:30px 0;border-radius:18px;background:var(--card);color:var(--txt);border:3px solid transparent}
+.yn button.on.oui{background:var(--green);border-color:#fff}
+.yn button.on.non{background:var(--red);border-color:#fff}
+.ok{background:#173d34;border:1px solid var(--green);color:#b8f5d6;border-radius:12px;padding:10px 12px;margin-top:14px;font-weight:700}
+.wait{text-align:center;margin-top:8vh}
+.wait .e{font-size:4rem;animation:float 2.4s ease-in-out infinite}
+.wait h2{margin:10px 0}
+/* Mur côté téléphone */
+.compose{background:var(--card);border-radius:16px;padding:12px;margin-bottom:14px}
+.compose textarea{min-height:70px;resize:vertical;margin-bottom:8px}
+.sort{display:flex;gap:6px;margin-bottom:10px}
+.sort button{background:transparent;color:var(--mut);padding:6px 10px;font-weight:700;border:1px solid var(--line)}
+.sort button.on{background:var(--card);color:var(--txt)}
+.post{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:2px solid transparent}
+.post.featp{border-color:var(--gold)}
+.post .who{color:var(--mut);font-size:.85rem;margin-bottom:4px}
+.post .txt{font-weight:700;line-height:1.35;word-wrap:break-word}
+.post .acts{display:flex;gap:8px;margin-top:8px}
+.post .acts button{background:#0d1a40;color:var(--txt);padding:7px 12px;font-weight:700;font-size:.95rem}
+.post .acts button.liked{background:#5a1030;color:#ffd0e0}
+.post .tag{font-size:.75rem;font-weight:800;border-radius:20px;padding:2px 8px;margin-left:6px}
+.tag.done{background:#173d34;color:#b8f5d6}
+.tag.live{background:var(--gold);color:#222}
+.thread{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.com{padding:6px 0;font-size:.95rem;display:flex;gap:8px;align-items:flex-start}
+.com .t{flex:1;word-wrap:break-word;min-width:0}
+.com .t small{color:var(--mut)}
+.com button{background:transparent;color:var(--mut);padding:2px 6px;font-size:.85rem;white-space:nowrap}
+.com button.liked{color:#ff8fb3}
+.thread .row{margin-top:6px}
+.thread input{padding:9px 12px}
+/* Barre de réactions */
+.react{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:rgba(11,21,51,.96);border-top:1px solid var(--line);z-index:20}
+.react button{background:var(--card);font-size:1.6rem;width:54px;height:50px;transition:transform .15s}
+.react button:active{transform:scale(1.3)}
+@media (max-width:900px){ .lobby{grid-template-columns:1fr} .feed{display:none} }
+</style>
+</head>
+<body>
+<div id="offline">⚠️ Connexion perdue… reconnexion en cours</div>
+<div id="app"></div>
+<div id="toast"></div>
+
+<!-- Générateur de QR code (bibliothèque qrcode-generator, licence MIT, incluse pour ne dépendre d'aucun site externe) -->
+<script>var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});</script>
+
+<script>
+/* =====================================================================
+   INSEEC Research Day — appli interactive en direct
+   ?prof        → écran du prof (à projeter)
+   ?s=1234      → téléphone étudiant (arrive via le QR code)
+   (rien)       → page pour taper le code de la séance
+   Les données passent par la base Firebase d'INSEEClap, dans sessions/rd1234
+   ===================================================================== */
+
+/* ---------- 1. LES QUESTIONS (modifiables ici) ---------- */
+// type "cloud" = réponse libre → nuage de mots ; type "yesno" = Oui / Non → barres
+const QUESTIONS = [
+  { id: "q1", type: "cloud", title: "Pourquoi êtes-vous venu·e à l'INSEEC ?", hint: "Quelques mots suffisent (ex. : réseau, Bordeaux, alternance…)", max: 3 },
+  { id: "q2", type: "yesno", title: "Selon vous, le développement de la recherche est-il nécessaire dans une business school ?" },
+  { id: "q3", type: "cloud", title: "Quelles sont vos principales difficultés en tant qu'apprenti·e chercheur·se dans le cadre de votre mémoire ?", hint: "Ex. : trouver des données, la méthode, le temps…", max: 3 }
+];
+
+/* ---------- 2. RÉGLAGES ---------- */
+const P = new URLSearchParams(location.search);                       // paramètres de l'adresse
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // vrai seulement pendant les tests sur ordinateur
+const DB = (LOCAL && P.get("db")) || "https://inseeclap-default-rtdb.europe-west1.firebasedatabase.app"; // la base
+const AVATARS = ["🦊","🐼","🦉","🐙","🦄","🐸","🐯","🐨","🦖","🐝","🐧","🦁","🐳","🥐","🍕","🚀","🎧","🌵","🍩","⚡","📚","🔬","💡","🧠"];
+const NOUNS = ["Renard","Panda","Hibou","Pieuvre","Licorne","Grenouille","Tigre","Koala","Dino","Abeille","Pingouin","Lion","Baleine","Canelé","Pizza","Fusée","Casque","Cactus","Donut","Éclair","Bouquin","Labo","Idée","Cerveau"];
+const ADJS = ["Curieux","Rusé","Turbo","Zen","Malin","Cosmique","Sage","Audacieux","Joyeux","Mystère","Brillant","Têtu"];
+const REACTIONS = ["👏","❤️","🤯","😂","🔥","🤔"];
+const PALETTE = ["#ffb703","#4cc9f0","#ff5a7a","#80ed99","#c77dff","#ffffff","#f15bb5","#ffd166","#72efdd"];
+// Mots vides ignorés dans le nuage (articles, pronoms, petits mots…)
+const STOP = new Set(("le la les l un une des de du d et ou à a au aux en dans pour par sur sous avec sans ce cet cette ces c ça ca ceci cela est sont suis es êtes etre être été ai as avons avez ont avoir eu je j tu il elle on nous vous ils elles me m te t se s mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs lui y qui que qu quoi dont où ne n pas plus moins très tres trop peu bien mais donc car comme si aussi tout tous toute toutes faire fait fais parce puis alors ici là quand comment pourquoi venu venue venus suis-je etc ok oui non " +
+  "the of and to in for is an it my i me be am are was this that with because at on").split(/\s+/));
+
+/* ---------- 3. PETITS OUTILS ---------- */
+const $ = s => document.querySelector(s);                                 // raccourci pour trouver un élément
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); // protège le texte
+const pick = a => a[Math.floor(Math.random() * a.length)];                // tirage au hasard
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7); // identifiant unique
+const UID = store.get("rd_uid") || (() => { const u = "u" + Math.random().toString(36).slice(2, 10); store.set("rd_uid", u); return u; })();
+const joinUrl = code => location.origin + location.pathname + "?s=" + code;
+const cnt = o => Object.keys(o || {}).length;
+const likesOf = o => Object.values(o || {}).filter(v => v === true).length; // nombre de « j'aime » actifs
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
+function qrSvg(text) { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+
+/* ---------- 4. CONNEXION À LA BASE EN DIRECT ---------- */
+// S = copie locale de toute la séance ; elle se met à jour toute seule
+let CODE = null, ROOT = null, S = {}, ES = null, onChange = () => {};
+function setIn(path, val) {                       // range une valeur dans S à l'adresse « a/b/c »
+  const parts = path.split("/").filter(Boolean);
+  if (!parts.length) { S = (val && typeof val === "object") ? val : {}; return; }
+  let o = S;
+  for (let i = 0; i < parts.length - 1; i++) { if (!o[parts[i]] || typeof o[parts[i]] !== "object") o[parts[i]] = {}; o = o[parts[i]]; }
+  if (val === null || val === undefined) delete o[parts.at(-1)]; else o[parts.at(-1)] = val;
+}
+let rq = null;
+function changed() { if (rq) return; rq = setTimeout(() => { rq = null; onChange(); }, 120); } // regroupe les mises à jour
+function connect(code) {                          // ouvre le flux en direct de la séance
+  CODE = code; ROOT = "sessions/rd" + code;
+  const open = () => {
+    ES = new EventSource(`${DB}/${ROOT}.json`);
+    const handle = kind => e => {
+      let d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      if (!d || typeof d.path !== "string") return;
+      if (kind === "put") setIn(d.path, d.data);
+      else Object.entries(d.data || {}).forEach(([k, v]) => setIn(d.path.replace(/\/$/, "") + "/" + k, v));
+      changed();
+    };
+    ES.addEventListener("put", handle("put"));
+    ES.addEventListener("patch", handle("patch"));
+    ES.onopen = () => document.body.classList.remove("off");
+    ES.onerror = () => { ES.close(); document.body.classList.add("off"); setTimeout(open, 3000); }; // on réessaie toutes les 3 s
+  };
+  open();
+}
+function write(path, val) {                       // écrit dans la base (et tout de suite en local)
+  setIn(path, val); changed();
+  return fetch(`${DB}/${ROOT}/${path}.json`, { method: "PUT", body: JSON.stringify(val) })
+    .then(r => { if (!r.ok) toast("⚠️ Pas enregistré, réessaie"); }).catch(() => toast("⚠️ Pas de réseau"));
+}
+const getJSON = path => fetch(`${DB}/${path}.json`).then(r => r.json()).catch(() => null);
+
+/* ---------- 5. CALCUL DU NUAGE DE MOTS ---------- */
+function answersOf(qid) {                         // toutes les réponses texte d'une question (hors effacées)
+  const out = [];
+  Object.entries(S.ans?.[qid] || {}).forEach(([uid, list]) => Object.values(list || {}).forEach(a => { if (a && !a.x && a.t) out.push({ uid, ...a }); }));
+  return out.sort((a, b) => a.ts - b.ts);
+}
+function wordCounts(qid, mode) {                  // compte les mots (ou les réponses entières)
+  const ban = S.meta?.ban?.[qid] || {}, c = {};
+  answersOf(qid).forEach(a => {
+    const clean = a.t.toLowerCase().replace(/[’']/g, " ").replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+    const items = mode === "phrases" ? [clean] : clean.split(" ").map(w => w.replace(/^-+|-+$/g, "")).filter(w => w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w));
+    new Set(items).forEach(w => { if (w && !ban[w]) c[w] = (c[w] || 0) + 1; }); // un mot compte une fois par réponse
+  });
+  Object.keys(c).forEach(w => { const s = w.replace(/(s|x)$/, ""); if (s !== w && c[s] && s.length > 2) { c[s] += c[w]; delete c[w]; } }); // pluriels → singulier
+  return Object.entries(c).map(([w, n]) => ({ w, n })).sort((a, b) => b.n - a.n || a.w.localeCompare(b.w)).slice(0, 60);
+}
+const CLOUD = new Map();                          // mot → élément affiché (pour animer les déplacements)
+function drawCloud(box, items, qid) {
+  const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  const meas = document.createElement("span"); meas.style.cssText = "position:absolute;visibility:hidden;font-weight:800;line-height:1;white-space:nowrap;transition:none"; box.appendChild(meas); // mesureur sans animation
+  const max = items[0]?.n || 1, big = Math.min(110, H / 4.2, W / 9), small = Math.max(16, big / 5.5);
+  let placed = [], scale = 1;
+  for (let attempt = 0; attempt < 8; attempt++) {  // si ça ne rentre pas, on réduit tout et on recommence
+    placed = []; let fail = false;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i], fs = (small + (big - small) * Math.sqrt((it.n - (max > 1 ? 1 : 0)) / Math.max(1, max - (max > 1 ? 1 : 0)))) * scale;
+      meas.style.fontSize = fs + "px"; meas.textContent = it.w;
+      const bw = meas.offsetWidth + 10, bh = meas.offsetHeight + 6; let spot = null; // taille de la boîte du mot
+      for (let a = 0; a < 400; a += 0.08) {        // on tourne en spirale depuis le centre
+        const r = 3 * a, x = W / 2 + r * Math.cos(a) * 1.5 - bw / 2, y = H / 2 + r * Math.sin(a) - bh / 2;
+        if (x < 0 || y < 0 || x + bw > W || y + bh > H) { if (r > Math.max(W, H)) break; continue; }
+        if (!placed.some(p => x < p.x + p.bw && x + bw > p.x && y < p.y + p.bh && y + bh > p.y)) { spot = { x, y }; break; }
+      }
+      if (spot) placed.push({ ...it, ...spot, bw, bh, fs }); else if (i < 12) { fail = true; break; }
+    }
+    if (!fail) break; scale *= 0.85;
+  }
+  meas.remove();
+  const keep = new Set();
+  placed.forEach((p, i) => {
+    let el = CLOUD.get(p.w);
+    if (!el || !el.isConnected) { el = document.createElement("span"); el.textContent = p.w; el.style.left = W / 2 + "px"; el.style.top = H / 2 + "px"; el.style.fontSize = "4px"; el.style.color = PALETTE[CLOUD.size % PALETTE.length]; box.appendChild(el); CLOUD.set(p.w, el); el.getBoundingClientRect(); }
+    el.title = `${p.n} réponse${p.n > 1 ? "s" : ""} — cliquer pour masquer ce mot`;
+    el.onclick = () => { if (confirm(`Masquer « ${p.w} » du nuage ?`)) write(`meta/ban/${qid}/${encodeKey(p.w)}`, true); };
+    el.style.left = (p.x + 5) + "px"; el.style.top = (p.y + 3) + "px"; el.style.fontSize = p.fs + "px"; el.style.opacity = 1;
+    keep.add(p.w);
+  });
+  CLOUD.forEach((el, w) => { if (!keep.has(w)) { el.remove(); CLOUD.delete(w); } });
+}
+const encodeKey = w => w.replace(/[.#$\[\]\/]/g, "_");  // la base refuse certains caractères dans les clés
+
+/* ---------- 6. CHIFFRES DE LA SÉANCE ---------- */
+function yesNo() { const v = Object.values(S.ans?.q2 || {}); const oui = v.filter(x => x === "oui").length, non = v.filter(x => x === "non").length; return { oui, non, tot: oui + non }; }
+function respondents(q) { return q.type === "yesno" ? yesNo().tot : new Set(answersOf(q.id).map(a => a.uid)).size; }
+function posts() {                                // questions du mur, avec likes et commentaires
+  return Object.entries(S.wall || {}).filter(([, p]) => p && !p.hid).map(([id, p]) => ({ id, ...p, likes: likesOf(S.wl?.[id]), coms: comsOf(id) }));
+}
+function comsOf(id) { return Object.entries(S.wc?.[id] || {}).filter(([, c]) => c && !c.hid).map(([cid, c]) => ({ cid, ...c, likes: likesOf(S.cl?.[cid]) })).sort((a, b) => a.ts - b.ts); }
+function sortPosts(list, mode) { return list.sort((a, b) => mode === "new" ? b.ts - a.ts : (!!a.done - !!b.done) || (b.likes - a.likes) || (b.ts - a.ts)); }
+
+/* =====================================================================
+   ÉCRAN PROF
+   ===================================================================== */
+const VIEWS = [{ k: "lobby", label: "🏠 Accueil", key: "A" }, ...QUESTIONS.map((q, i) => ({ k: q.id, label: `${i + 1}. ${q.type === "yesno" ? "Oui / Non" : "Nuage"}`, key: String(i + 1) })), { k: "wall", label: "💬 Questions", key: "Q" }, { k: "end", label: "🎉 Fin", key: "E" }];
+let profMode = "words", showFeed = false, seenUsers = new Set(), startT = Date.now(), seenReact = new Set();
+
+async function startProf() {
+  document.body.className = "prof";
+  let code = store.get("rd_prof_code");
+  if (!code || P.has("new")) code = await freshCode();
+  else if (!(await getJSON(`sessions/rd${code}/meta`))) await initSession(code);
+  connect(code); onChange = renderProf;
+  document.addEventListener("keydown", profKeys);
+  addEventListener("resize", () => { CLOUD.clear(); renderProf(true); });
+  renderProf(true);
+}
+async function freshCode() {                       // tire un code à 4 chiffres libre
+  for (let i = 0; i < 20; i++) { const c = String(1000 + Math.floor(Math.random() * 9000)); if (!(await getJSON(`sessions/rd${c}/meta`))) { await initSession(c); return c; } }
+  const c = String(Date.now()).slice(-4); await initSession(c); return c;
+}
+async function initSession(c) {
+  await fetch(`${DB}/sessions/rd${c}/meta.json`, { method: "PUT", body: JSON.stringify({ app: "research-day", created: Date.now(), step: "lobby" }) }).catch(() => {});
+  store.set("rd_prof_code", c);
+}
+function profKeys(e) {
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  const k = e.key.toUpperCase(), v = VIEWS.find(x => x.key === k);
+  if (v) return go(v.k);
+  if (k === "F") return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  if (k === "H") { const st = S.meta?.step; if (QUESTIONS.some(q => q.id === st)) write(`meta/hide/${st}`, !S.meta?.hide?.[st]); }
+  if (k === "ESCAPE") { if (S.meta?.feat) write("meta/feat", ""); $("#qrfull")?.remove(); }
+  if (k === "ARROWRIGHT" || k === "ARROWLEFT") { const i = VIEWS.findIndex(x => x.k === (S.meta?.step || "lobby")); const j = Math.max(0, Math.min(VIEWS.length - 1, i + (k === "ARROWRIGHT" ? 1 : -1))); go(VIEWS[j].k); }
+}
+function go(step) { CLOUD.clear(); write("meta/step", step); write("meta/feat", ""); renderProf(true); }
+
+let lastStep = null;
+function renderProf(force) {
+  const step = S.meta?.step || "lobby", users = Object.values(S.users || {});
+  if (step !== lastStep || force === true || !$(".ptop")) {   // on reconstruit la page seulement si on change d'écran
+    lastStep = step; CLOUD.clear();
+    $("#app").innerHTML = `
+      <div class="ptop">
+        <span class="logo">INSEEC <b>Research</b> <i>Day</i></span>
+        <div class="tabs">${VIEWS.map(v => `<button class="tab ${v.k === step ? "on" : ""}" data-go="${v.k}">${v.label}<span class="k">${v.key}</span></button>`).join("")}</div>
+        <span class="pcount" id="pcount"></span>
+        <div class="pjoin" id="pjoin" title="Afficher le grand QR code"><div class="qr">${qrSvg(joinUrl(CODE))}</div><div><small>Rejoindre</small><span class="c">${CODE}</span></div></div>
+        <button class="btn ghost small" id="more" title="Options">⋯</button>
+      </div>
+      <div class="pmain" id="pmain"></div>`;
+    document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+    $("#pjoin").onclick = bigQR;
+    $("#more").onclick = profMenu;
+    buildProfView(step);
+  }
+  $("#pcount").textContent = `👥 ${users.length}`;
+  const wallTab = document.querySelector('[data-go="wall"]'); if (wallTab) wallTab.firstChild.textContent = `💬 Questions (${posts().length})`;
+  updateProfView(step);
+  flyReactions();
+}
+function buildProfView(step) {
+  const m = $("#pmain"), q = QUESTIONS.find(x => x.id === step);
+  if (step === "lobby") {
+    m.innerHTML = `<div class="lobby">
+      <div class="bigqr">${qrSvg(joinUrl(CODE))}</div>
+      <div>
+        <h1>Bienvenue au <span style="color:var(--red)">Research</span> <span style="color:var(--gold)">Day</span> 🔬</h1>
+        <div class="sub">Qu'est-ce que la recherche académique ? On en parle ensemble, en direct.</div>
+        <div class="steps">
+          <div>1. Scanne le QR code <span class="mut">(ou va sur <b>${esc(location.host + location.pathname)}</b>)</span></div>
+          <div>2. Code de la séance : <span class="code-big">${CODE}</span></div>
+          <div>3. Choisis ton pseudo et ton emoji 🦊</div>
+        </div>
+        <div class="badge" style="display:inline-block;margin-bottom:12px" id="lcount"></div>
+        <div class="people" id="people"></div>
+      </div></div>`;
+  } else if (q) {
+    const i = QUESTIONS.indexOf(q);
+    m.innerHTML = `<div class="qhead"><div class="qnum">${i + 1}</div><div class="qtitle">${esc(q.title)}</div>
+      <div class="qtools"><span class="badge" id="nresp"></span>
+      ${q.type === "cloud" ? `<button class="btn ghost small" id="mode">${profMode === "words" ? "🔤 Mots" : "💬 Réponses entières"}</button><button class="btn ghost small" id="feedb">📜 Liste</button>` : ""}
+      <button class="btn ghost small" id="hide"></button></div></div>
+      ${q.type === "cloud" ? `<div class="cloudwrap"><div class="cloud" id="cloud" style="${showFeed ? "right:320px" : ""}"></div><div class="feed ${showFeed ? "" : "hidden"}" id="feed"></div><div class="empty hidden" id="empty"><div><span class="e">💭</span>Les réponses apparaissent ici en direct…</div></div><div class="masked hidden" id="masked">🙈 Résultats masqués — touche <b>&nbsp;H&nbsp;</b> pour révéler</div></div>`
+      : `<div style="position:relative;height:100%"><div class="bars">
+          <div class="bar"><div class="pct" id="poui">0%</div><div class="col" id="coui" style="background:var(--green);height:0"></div><div class="lab">👍 Oui</div><div class="n" id="noui"></div></div>
+          <div class="bar"><div class="pct" id="pnon">0%</div><div class="col" id="cnon" style="background:var(--red);height:0"></div><div class="lab">👎 Non</div><div class="n" id="nnon"></div></div>
+        </div><div class="masked hidden" id="masked">🙈 Résultats masqués — touche <b>&nbsp;H&nbsp;</b> pour révéler</div></div>`}`;
+    $("#hide").onclick = () => write(`meta/hide/${q.id}`, !S.meta?.hide?.[q.id]);
+    if ($("#mode")) $("#mode").onclick = () => { profMode = profMode === "words" ? "phrases" : "words"; CLOUD.clear(); buildProfView(step); updateProfView(step); };
+    if ($("#feedb")) $("#feedb").onclick = () => { showFeed = !showFeed; CLOUD.clear(); buildProfView(step); updateProfView(step); };
+  } else if (step === "wall") {
+    m.innerHTML = `<div class="qhead"><div class="qnum">💬</div><div class="qtitle">Vos questions sur la recherche</div>
+      <div class="qtools"><span class="badge" id="nposts"></span><span class="mut">Clique une carte pour la projeter en grand</span></div></div>
+      <div class="wallp" id="wallp"></div><div id="featbox"></div>`;
+  } else if (step === "end") {
+    m.innerHTML = `<div class="endp" id="endp"></div>`;
+  }
+}
+function updateProfView(step) {
+  const q = QUESTIONS.find(x => x.id === step), users = Object.entries(S.users || {});
+  if (step === "lobby" && $("#people")) {
+    $("#lcount").textContent = `👥 ${users.length} connecté${users.length > 1 ? "s" : ""}`;
+    users.sort((a, b) => a[1].ts - b[1].ts).forEach(([uid, u]) => {
+      let el = document.getElementById("pp_" + uid);
+      if (!el) { el = document.createElement("div"); el.className = "person"; el.id = "pp_" + uid; $("#people").prepend(el); }
+      el.textContent = `${u.a || "🙂"} ${u.n || ""}`;
+    });
+  }
+  if (q) {
+    const hidden = !!S.meta?.hide?.[q.id];
+    $("#hide").textContent = hidden ? "👁 Révéler (H)" : "🙈 Masquer (H)";
+    $("#masked").classList.toggle("hidden", !hidden);
+    const n = respondents(q); $("#nresp").textContent = `✋ ${n} / ${users.length}`;
+    if (q.type === "cloud") {
+      const items = wordCounts(q.id, profMode);
+      $("#empty").classList.toggle("hidden", items.length > 0);
+      if (!hidden) drawCloud($("#cloud"), items, q.id);
+      if (showFeed) $("#feed").innerHTML = answersOf(q.id).reverse().map(a => `<div>${esc(S.users?.[a.uid]?.a || "🙂")} ${esc(a.t)}</div>`).join("") || `<span class="mut">Aucune réponse</span>`;
+    } else {
+      const r = yesNo(), po = r.tot ? Math.round(100 * r.oui / r.tot) : 0, pn = r.tot ? 100 - po : 0;
+      $("#poui").textContent = po + "%"; $("#pnon").textContent = pn + "%";
+      $("#coui").style.height = `calc(${po}% * .78)`; $("#cnon").style.height = `calc(${pn}% * .78)`;
+      $("#noui").textContent = `${r.oui} vote${r.oui > 1 ? "s" : ""}`; $("#nnon").textContent = `${r.non} vote${r.non > 1 ? "s" : ""}`;
+    }
+  }
+  if (step === "wall" && $("#wallp")) {
+    const list = sortPosts(posts(), "top");
+    $("#nposts").textContent = `${list.length} question${list.length > 1 ? "s" : ""}`;
+    $("#wallp").innerHTML = list.length ? list.map(p => `
+      <div class="qcard ${p.done ? "done" : ""}" data-id="${p.id}">
+        <div class="who">${esc(p.a)} ${esc(p.n)}${p.done ? ' · <b style="color:var(--green)">✅ répondue</b>' : ""}</div>
+        <div class="txt">${esc(p.t)}</div>
+        ${p.coms.length ? `<div class="coms">${p.coms.slice(-3).map(c => `<div>${esc(c.a)} <b>${esc(c.n)}</b> : ${esc(c.t)}</div>`).join("")}</div>` : ""}
+        <div class="meta"><span>❤️ ${p.likes}</span><span>💬 ${p.coms.length}</span><span class="sp"></span>
+          <button class="ico" data-done="${p.id}" title="Marquer comme répondue">✅</button><button class="ico" data-hid="${p.id}" title="Masquer (modération)">🙈</button></div>
+      </div>`).join("") : `<div class="empty" style="position:static;padding-top:12vh"><div><span class="e">🙋</span>Les questions des étudiants arrivent ici.<br><span style="font-size:1.1rem">Sur leur téléphone : onglet 💬</span></div></div>`;
+    document.querySelectorAll(".qcard").forEach(c => c.onclick = e => {
+      const b = e.target.closest("button");
+      if (b?.dataset.done) { e.stopPropagation(); return write(`wall/${b.dataset.done}/done`, !S.wall[b.dataset.done].done); }
+      if (b?.dataset.hid) { e.stopPropagation(); if (confirm("Masquer cette question pour tout le monde ?")) write(`wall/${b.dataset.hid}/hid`, true); return; }
+      write("meta/feat", c.dataset.id);
+    });
+    const f = S.meta?.feat && posts().find(p => p.id === S.meta.feat);
+    $("#featbox").innerHTML = f ? `<div class="feat"><button class="btn ghost x" id="fx">✕ Fermer (Échap)</button>
+      <div class="who">${esc(f.a)} ${esc(f.n)} demande :</div><div class="txt">${esc(f.t)}</div>
+      <div class="meta">❤️ ${f.likes} &nbsp; 💬 ${f.coms.length}</div>
+      ${f.coms.length ? `<div class="coms">${f.coms.map(c => `<div>${esc(c.a)} <b>${esc(c.n)}</b> : ${esc(c.t)} ${c.likes ? `<span class="mut">❤️ ${c.likes}</span>` : ""}</div>`).join("")}</div>` : ""}
+      <div style="margin-top:22px"><button class="btn" id="fdone">✅ Répondue</button></div></div>` : "";
+    if (f) { $("#fx").onclick = () => write("meta/feat", ""); $("#fdone").onclick = () => { write(`wall/${f.id}/done`, true); write("meta/feat", ""); }; }
+  }
+  if (step === "end" && $("#endp")) {
+    const allAns = QUESTIONS.filter(q => q.type === "cloud").reduce((s, q) => s + answersOf(q.id).length, 0) + yesNo().tot;
+    const ps = posts(), likes = ps.reduce((s, p) => s + p.likes + p.coms.reduce((t, c) => t + c.likes, 0), 0);
+    const yn = yesNo(), top = id => wordCounts(id, "words").slice(0, 3).map(x => x.w).join(", ") || "—";
+    $("#endp").innerHTML = `<h1>Merci ! 🎉</h1><div class="sumline">La recherche commence par une bonne question… et vous en avez posé ${ps.length}.</div>
+      <div class="stats"><div class="stat"><b>${users.length}</b>participants</div><div class="stat"><b>${allAns}</b>réponses</div><div class="stat"><b>${ps.length}</b>questions posées</div><div class="stat"><b>${likes}</b>j'aime</div></div>
+      <div class="sumline">Pourquoi l'INSEEC : <b>${esc(top("q1"))}</b></div>
+      <div class="sumline">La recherche est nécessaire : <b>${yn.tot ? Math.round(100 * yn.oui / yn.tot) : 0}% de oui</b></div>
+      <div class="sumline">Vos difficultés : <b>${esc(top("q3"))}</b></div>`;
+  }
+}
+function flyReactions() {                          // fait monter les emojis envoyés par les téléphones
+  Object.entries(S.re || {}).forEach(([id, r]) => {
+    if (seenReact.has(id)) return; seenReact.add(id);
+    if (!r || r.ts < startT - 3000 || !REACTIONS.includes(r.e)) return;
+    const el = document.createElement("div"); el.className = "flyer"; el.textContent = r.e; el.style.left = (5 + Math.random() * 88) + "vw";
+    document.body.appendChild(el); setTimeout(() => el.remove(), 3300);
+  });
+}
+function bigQR() {
+  const d = document.createElement("div"); d.id = "qrfull";
+  d.innerHTML = `<div class="in">${qrSvg(joinUrl(CODE))}<div class="c">${CODE}</div><div>${esc(location.host + location.pathname)}</div></div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+function profMenu() {
+  const c = prompt("Options :\n1 = Nouvelle séance (nouveau code, page vide)\n2 = Exporter les réponses (fichier Excel/CSV)\n3 = Afficher le grand QR code\n\nRaccourcis : A accueil · 1 2 3 questions · Q questions · E fin · H masquer/révéler · F plein écran · ← → naviguer", "");
+  if (c === "1" && confirm("Créer une nouvelle séance ? Les étudiants devront scanner le nouveau QR code.")) { store.set("rd_prof_code", null); location.href = location.pathname + "?prof&new"; }
+  if (c === "2") exportCSV();
+  if (c === "3") bigQR();
+}
+function exportCSV() {                             // fichier lisible dans Excel (séparateur ;)
+  const rows = [["type", "question", "pseudo", "réponse", "j'aime", "heure"]];
+  const name = uid => { const u = S.users?.[uid]; return u ? `${u.a} ${u.n}` : uid; };
+  const hhmm = ts => ts ? new Date(ts).toLocaleTimeString("fr-FR") : "";
+  QUESTIONS.forEach(q => {
+    if (q.type === "cloud") answersOf(q.id).forEach(a => rows.push(["réponse", q.title, name(a.uid), a.t, "", hhmm(a.ts)]));
+    else Object.entries(S.ans?.[q.id] || {}).forEach(([uid, v]) => rows.push(["vote", q.title, name(uid), v, "", ""]));
+  });
+  sortPosts(posts(), "top").forEach(p => { rows.push(["question posée", "", `${p.a} ${p.n}`, p.t, p.likes, hhmm(p.ts)]); p.coms.forEach(c => rows.push(["commentaire", p.t, `${c.a} ${c.n}`, c.t, c.likes, hhmm(c.ts)])); });
+  const csv = "﻿" + rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `research-day-${CODE}.csv`; a.click();
+}
+
+/* =====================================================================
+   TÉLÉPHONE ÉTUDIANT
+   ===================================================================== */
+let ME = null, sTab = "q", sSort = "top", openThreads = new Set(), builtStep = null, lastReact = 0, pending = false;
+
+function startStudent() {
+  document.body.className = "stu";
+  const code = (P.get("s") || "").replace(/\D/g, "");
+  if (code) return checkCode(code);
+  $("#app").innerHTML = `<div class="sbody join center"><h1>🔬</h1><div class="logo" style="font-size:1.6rem">INSEEC <b>Research</b> <i>Day</i></div>
+    <p class="mut" style="margin:16px 0">Tape le code affiché sur l'écran</p>
+    <input class="codein" id="code" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off">
+    <button class="btn" style="width:100%;margin-top:12px" id="goj">Rejoindre →</button>
+    <a href="?prof" style="display:block;margin-top:40px;color:var(--mut);font-size:.9rem">👩‍🏫 Je suis prof → ouvrir l'écran à projeter (avec le QR code)</a></div>`;
+  const go = () => { const c = $("#code").value.replace(/\D/g, ""); if (c.length === 4) checkCode(c); else toast("Le code a 4 chiffres"); };
+  $("#goj").onclick = go; $("#code").onkeydown = e => e.key === "Enter" && go(); $("#code").focus();
+}
+async function checkCode(code) {
+  $("#app").innerHTML = `<div class="wait"><div class="e">🔬</div><h2>Connexion…</h2></div>`;
+  const meta = await getJSON(`sessions/rd${code}/meta`);
+  if (!meta || meta.app !== "research-day") { toast("Code inconnu"); const q = new URLSearchParams(location.search); q.delete("s"); history.replaceState(null, "", "?" + q.toString()); P.delete("s"); return startStudent(); }
+  const q = new URLSearchParams(location.search); q.set("s", code); history.replaceState(null, "", "?" + q.toString()); // garde l'adresse propre
+  connect(code);
+  ME = store.get("rd_me_" + code);
+  if (ME) { write(`users/${UID}`, { n: ME.n, a: ME.a, ts: ME.ts || Date.now() }); enterMain(); } else pseudoScreen();
+}
+function pseudoScreen() {                          // choix du pseudo et de l'emoji
+  const k = Math.floor(Math.random() * NOUNS.length);
+  let sel = ME?.a || AVATARS[k], name = ME?.n || `${NOUNS[k]} ${pick(ADJS)}`;
+  onChange = () => {};
+  $("#app").innerHTML = `<div class="sbody"><div class="center" style="margin-top:3vh"><div class="logo" style="font-size:1.3rem">INSEEC <b>Research</b> <i>Day</i></div><h2 style="margin:14px 0 4px">Qui es-tu ? 😎</h2><p class="mut">Un pseudo rigolo suffit. Pas ton vrai nom !</p></div>
+    <div class="row" style="margin-top:16px"><input id="pn" maxlength="22" value="${esc(name)}"><button class="btn ghost" id="dice" title="Au hasard">🎲</button></div>
+    <div class="avgrid">${AVATARS.map(a => `<button class="av ${a === sel ? "on" : ""}" data-a="${a}">${a}</button>`).join("")}</div>
+    <div class="preview" id="pv"></div><button class="btn" style="width:100%" id="okp">C'est parti ! 🚀</button></div>`;
+  const pv = () => $("#pv").textContent = `${sel} ${$("#pn").value.trim() || "…"}`; pv();
+  $("#pn").oninput = pv;
+  document.querySelectorAll(".av").forEach(b => b.onclick = () => { sel = b.dataset.a; document.querySelectorAll(".av").forEach(x => x.classList.toggle("on", x === b)); pv(); });
+  $("#dice").onclick = () => { const j = Math.floor(Math.random() * NOUNS.length); $("#pn").value = `${NOUNS[j]} ${pick(ADJS)}`; sel = AVATARS[j]; document.querySelectorAll(".av").forEach(x => x.classList.toggle("on", x.dataset.a === sel)); pv(); };
+  $("#okp").onclick = () => {
+    const n = $("#pn").value.trim().slice(0, 22); if (!n) return toast("Choisis un pseudo");
+    ME = { n, a: sel, ts: ME?.ts || Date.now() }; store.set("rd_me_" + CODE, ME);
+    write(`users/${UID}`, ME); enterMain();
+  };
+}
+function enterMain() {
+  builtStep = null;
+  $("#app").innerHTML = `<div class="shead"><span class="logo">INSEEC <b>Research</b> <i>Day</i></span><span class="me" id="me" title="Modifier">${esc(ME.a)} ${esc(ME.n)}</span></div>
+    <div class="stabs"><button class="stab" data-t="q">🎯 Question</button><button class="stab" data-t="w">💬 Questions <span class="dot hidden" id="wdot"></span></button></div>
+    <div class="sbody"><div id="tq"></div><div id="tw" class="hidden">
+      <div class="compose"><b>Pose ta question sur la recherche 🙋</b><p class="mut" style="font-size:.85rem;margin:4px 0 8px">Elle sera visible par tous (avec ton pseudo).</p>
+        <textarea id="newq" maxlength="280" placeholder="Ex. : Comment trouve-t-on une idée de recherche ?"></textarea><button class="btn" style="width:100%" id="sendq">Envoyer ma question</button></div>
+      <div class="sort"><button data-s="top">🔥 Populaires</button><button data-s="new">🕐 Récentes</button></div><div id="wlist"></div></div></div>
+    <div class="react">${REACTIONS.map(e => `<button data-r="${e}">${e}</button>`).join("")}</div>`;
+  $("#me").onclick = pseudoScreen;
+  document.querySelectorAll(".stab").forEach(b => b.onclick = () => { sTab = b.dataset.t; renderStudent(); });
+  document.querySelectorAll(".sort button").forEach(b => b.onclick = () => { sSort = b.dataset.s; renderStudent(); });
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+    if (Date.now() - lastReact < 700) return; lastReact = Date.now();
+    write(`re/${newId()}`, { e: b.dataset.r, ts: Date.now() }); navigator.vibrate?.(15);
+  });
+  $("#newq").value = store.get("rd_draft") || ""; $("#newq").oninput = e => store.set("rd_draft", e.target.value);
+  $("#sendq").onclick = () => {
+    const t = $("#newq").value.trim(); if (t.length < 3) return toast("Écris ta question 🙂");
+    write(`wall/${newId()}`, { u: UID, n: ME.n, a: ME.a, t: t.slice(0, 280), ts: Date.now() });
+    $("#newq").value = ""; store.set("rd_draft", ""); sSort = "new"; toast("Question envoyée ✅"); renderStudent();
+  };
+  // on évite de redessiner la liste pendant qu'on écrit un commentaire
+  $("#wlist").addEventListener("focusout", () => setTimeout(() => { if (pending && !$("#wlist").contains(document.activeElement)) { pending = false; renderStudent(); } }, 50));
+  onChange = renderStudent; renderStudent();
+}
+let prevStep = null, seenPosts = null;
+function renderStudent() {
+  const step = S.meta?.step || "lobby";
+  if (step !== prevStep) { if (prevStep !== null || step !== "lobby") sTab = step === "wall" ? "w" : (QUESTIONS.some(q => q.id === step) || step === "end" ? "q" : sTab); if (prevStep !== null && step !== prevStep) navigator.vibrate?.([30, 40, 30]); prevStep = step; }
+  document.querySelectorAll(".stab").forEach(b => b.classList.toggle("on", b.dataset.t === sTab));
+  $("#tq").classList.toggle("hidden", sTab !== "q"); $("#tw").classList.toggle("hidden", sTab !== "w");
+  document.querySelectorAll(".sort button").forEach(b => b.classList.toggle("on", b.dataset.s === sSort));
+  // pastille : nombre de nouvelles questions depuis la dernière visite de l'onglet
+  const n = posts().length; if (sTab === "w" || seenPosts === null) seenPosts = n;
+  $("#wdot").textContent = n - seenPosts; $("#wdot").classList.toggle("hidden", n - seenPosts <= 0);
+  renderQTab(step);
+  if ($("#wlist").contains(document.activeElement)) { pending = true; return; }
+  renderWall();
+}
+function renderQTab(step) {
+  const q = QUESTIONS.find(x => x.id === step), box = $("#tq");
+  if (builtStep !== step) {                        // on construit l'écran une seule fois par question
+    builtStep = step;
+    if (q && q.type === "cloud") {
+      box.innerHTML = `<div class="sqn">Question ${QUESTIONS.indexOf(q) + 1}</div><div class="sq">${esc(q.title)}</div>
+        <div class="row"><input id="ans" maxlength="60" placeholder="${esc(q.hint || "Ta réponse")}" autocomplete="off" enterkeyhint="send"><button class="btn" id="send">➤</button></div>
+        <div class="mut" style="font-size:.85rem;margin-top:6px" id="left"></div><div class="chips" id="mine"></div><div id="okmsg"></div>`;
+      const send = () => {
+        const t = $("#ans").value.trim(); if (!t) return;
+        if (myAnswers(q.id).length >= (q.max || 3)) return toast(`Maximum ${q.max || 3} réponses`);
+        write(`ans/${q.id}/${UID}/${newId()}`, { t: t.slice(0, 60), ts: Date.now() }); $("#ans").value = ""; $("#ans").focus(); navigator.vibrate?.(20);
+      };
+      $("#send").onclick = send; $("#ans").onkeydown = e => e.key === "Enter" && send();
+    } else if (q && q.type === "yesno") {
+      box.innerHTML = `<div class="sqn">Question ${QUESTIONS.indexOf(q) + 1}</div><div class="sq">${esc(q.title)}</div>
+        <div class="yn"><button class="oui" data-v="oui">👍 Oui</button><button class="non" data-v="non">👎 Non</button></div><div id="okmsg"></div>`;
+      box.querySelectorAll(".yn button").forEach(b => b.onclick = () => { write(`ans/${q.id}/${UID}`, b.dataset.v); navigator.vibrate?.(20); });
+    } else if (step === "end") {
+      box.innerHTML = `<div class="wait"><div class="e">🎉</div><h2>Merci pour ta participation !</h2><p class="mut">Tu peux encore poser des questions et liker celles des autres dans l'onglet 💬</p></div>`;
+    } else {
+      box.innerHTML = `<div class="wait"><div class="e">${esc(ME.a)}</div><h2>Tu es connecté·e ✅</h2><p class="mut">Le prof va lancer la prochaine question.<br>En attendant, pose tes questions dans l'onglet 💬<br>et réagis avec les emojis en bas 👇</p></div>`;
+    }
+  }
+  if (q && q.type === "cloud") {
+    const mine = myAnswers(q.id), max = q.max || 3;
+    $("#mine").innerHTML = mine.map(([id, a]) => `<span class="chip">${esc(a.t)}<button data-x="${id}" title="Retirer">✕</button></span>`).join("");
+    $("#mine").querySelectorAll("[data-x]").forEach(b => b.onclick = () => write(`ans/${q.id}/${UID}/${b.dataset.x}/x`, 1));
+    $("#left").textContent = mine.length >= max ? "Merci ! Tu as donné tes réponses." : `Tu peux envoyer jusqu'à ${max} réponses (${max - mine.length} restante${max - mine.length > 1 ? "s" : ""}).`;
+    $("#ans").disabled = $("#send").disabled = mine.length >= max;
+    $("#okmsg").innerHTML = mine.length ? `<div class="ok">✅ Reçu ! Regarde l'écran, ton mot apparaît dans le nuage 👀</div>` : "";
+  }
+  if (q && q.type === "yesno") {
+    const v = S.ans?.[q.id]?.[UID];
+    $("#tq").querySelectorAll(".yn button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+    $("#okmsg").innerHTML = v ? `<div class="ok">✅ Vote enregistré : <b>${v === "oui" ? "Oui" : "Non"}</b>. Tu peux changer d'avis.</div>` : "";
+  }
+}
+const myAnswers = qid => Object.entries(S.ans?.[qid]?.[UID] || {}).filter(([, a]) => a && !a.x);
+function renderWall() {
+  const list = sortPosts(posts(), sSort), feat = S.meta?.feat;
+  $("#wlist").innerHTML = list.length ? list.map(p => {
+    const liked = S.wl?.[p.id]?.[UID] === true, open = openThreads.has(p.id);
+    return `<div class="post ${feat === p.id ? "featp" : ""}">
+      <div class="who">${esc(p.a)} ${esc(p.n)}${p.u === UID ? " (toi)" : ""}${feat === p.id ? '<span class="tag live">À L\'ÉCRAN</span>' : ""}${p.done ? '<span class="tag done">✅ Répondue</span>' : ""}</div>
+      <div class="txt">${esc(p.t)}</div>
+      <div class="acts"><button class="${liked ? "liked" : ""}" data-like="${p.id}">${liked ? "❤️" : "🤍"} ${p.likes}</button><button data-open="${p.id}">💬 ${p.coms.length} ${open ? "▲" : "▼"}</button></div>
+      ${open ? `<div class="thread">${p.coms.map(c => { const cl = S.cl?.[c.cid]?.[UID] === true; return `<div class="com"><span>${esc(c.a)}</span><span class="t"><b>${esc(c.n)}</b> ${esc(c.t)}</span><button class="${cl ? "liked" : ""}" data-cl="${c.cid}">${cl ? "❤️" : "🤍"} ${c.likes || ""}</button></div>`; }).join("") || '<div class="mut" style="font-size:.9rem">Pas encore de commentaire.</div>'}
+        <div class="row"><input id="ci_${p.id}" maxlength="200" placeholder="Ton commentaire…" enterkeyhint="send"><button class="btn small" data-com="${p.id}">➤</button></div></div>` : ""}
+    </div>`; }).join("") : `<div class="center mut" style="margin-top:20px">Aucune question pour l'instant.<br>Sois le premier ou la première ! 🙋</div>`;
+  $("#wlist").querySelectorAll("[data-like]").forEach(b => b.onclick = () => { const id = b.dataset.like; write(`wl/${id}/${UID}`, !(S.wl?.[id]?.[UID] === true)); navigator.vibrate?.(15); });
+  $("#wlist").querySelectorAll("[data-cl]").forEach(b => b.onclick = () => { const id = b.dataset.cl; write(`cl/${id}/${UID}`, !(S.cl?.[id]?.[UID] === true)); });
+  $("#wlist").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const id = b.dataset.open; openThreads.has(id) ? openThreads.delete(id) : openThreads.add(id); renderWall(); });
+  $("#wlist").querySelectorAll("[data-com]").forEach(b => {
+    const id = b.dataset.com, inp = $("#ci_" + id);
+    const send = () => { const t = inp.value.trim(); if (!t) return; inp.value = ""; inp.blur(); write(`wc/${id}/${newId()}`, { u: UID, n: ME.n, a: ME.a, t: t.slice(0, 200), ts: Date.now() }); };
+    b.onclick = send; inp.onkeydown = e => e.key === "Enter" && send();
+  });
+}
+
+/* ---------- 7. DÉMARRAGE ---------- */
+P.has("prof") ? startProf() : startStudent();
+</script>
+</body>
+</html>
